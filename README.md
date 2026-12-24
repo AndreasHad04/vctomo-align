@@ -1,6 +1,10 @@
 # Old segments on the new volumes
 
-On December 23, 2026 the Vesuvius Challenge published new reconstructions of 19 scroll scans. In them the papyrus sits up to 73 slices higher or lower than in the old volumes, so segments, ink labels and points no longer fit. This repository moves them, in both directions, to within about a third of a voxel.
+On December 23, 2026 the Vesuvius Challenge published new reconstructions of 19 scroll scans. In them the papyrus sits up to 73 slices higher or lower than in the old volumes, so segments, ink labels and points no longer fit. This repository moves them, in both directions, to within about a third of a voxel. The 103 published segments of these scrolls are already moved, see below.
+
+![ink of one published segment read on the new volume along the old mesh and along the moved one](pictures/moved_ink.jpg)
+
+*Segment 20260226000000 of PHerc. 814. Left the ink map that the team published from its fine scan. Middle and right the ink that the open model Studio finds on the new 9.4 µm volume, with the outline of the published map in red. Along the old mesh the letters sit 32 voxels off and seven eighths of the strong ink is missing, because the mesh no longer lies on its sheet. After moving the mesh they fall into the outline.*
 
 ![the same piece of a published segment in the old volume, in the new volume without moving it, and in the new volume after moving it](pictures/moved.jpg)
 
@@ -12,6 +16,31 @@ On December 23, 2026 the Vesuvius Challenge published new reconstructions of 19 
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json my_segment my_segment_new
 
 `my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels of the old volume. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. `--back` goes from the new volume to the old one, `--point 4000 3500 9000` moves a single point.
+
+<!-- segments -->
+## Every published segment, already moved
+
+[segments_on_the_new_volumes.zip](https://github.com/AndreasHad04/vctomo-align/releases/latest/download/segments_on_the_new_volumes.zip) holds the 103 published segments of these scrolls that have a mesh on the old volume, 2,546 cm² in 7 scrolls. Every folder is a tifxyz on the new volume and opens in VC3D as it is. `meta.json` names the volume and links the ink map that the team made from the fine scan of the same segment. These maps belong to the nodes of the mesh, so they fit without any change: 83 segments with 2,391 cm² of papyrus with the ink found in a finer scan, ready to train ink models on the new volumes.
+
+| scroll | segments | cm² | with a fine ink map | off, median | off, 90 percent under | without moving |
+|---|---|---|---|---|---|---|
+| PHerc0009B | 18 | 350 | 18 | 0.27 | 0.49 | 11.7 |
+| PHerc0139 | 38 | 1,526 | 38 | 0.51 | 0.80 | 12.3 |
+| PHerc0211 | 1 | 8 | 0 | 0.49 | 0.62 | 21.7 |
+| PHerc0343P | 8 | 33 | 8 | 0.19 | 0.53 | 7.8 |
+| PHerc0343 | 1 | 8 | 0 | 0.40 | 0.98 | 21.8 |
+| PHerc0814 | 19 | 483 | 19 | 0.42 | 0.63 | 42.5 |
+| PHerc1447 | 18 | 140 | 0 | 0.27 | 0.56 | 4.8 |
+
+Voxels, median over the segments of a scroll. Every segment was checked by itself: a piece of papyrus round up to 30 random nodes is cut from the old volume and searched in the new one (10 places or more for each). The worst segment is off by 0.63 voxels in the median. [segments.csv](segments.csv) lists all of them with the links to their ink maps. The `raw` traces in the bucket and two folders without a finished mesh are not in it.
+
+One training pair, the scan along the sheet and the ink on the same pixels:
+
+    pip install zarr vc-delta3d fsspec aiohttp
+    python pair.py segments/PHerc0814/20260226000000 pair.npz --row 500 --col 100 --size 512 --layers 32
+
+It fetches only the cubes it needs, this one takes about 12 seconds.
+<!-- /segments -->
 
 ## How exact it is
 
