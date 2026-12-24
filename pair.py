@@ -3,7 +3,7 @@
     python pair.py segments/PHerc0814/20260226000000 pair.npz --row 700 --col 100 --size 512 --layers 32
 
 The folder comes from the release file segments_on_the_new_volumes.zip. One pixel is one voxel of the new volume, --row and
---col count from the upper left corner of the mesh. pair.npz holds ct (layers, size, size), ink (size, size), both 0 to 255,
+--col count from the upper left corner of the mesh. Without them the window with the most papyrus is taken. pair.npz holds ct (layers, size, size), ink (size, size), both 0 to 255,
 and xyz, the place of every pixel in the new volume. Only the cubes of the volume that are needed get downloaded."""
 import argparse
 import json
@@ -29,6 +29,16 @@ def raster(grid, step, row, col, size):
     top = g[i][:, j] * (1 - v) + g[i][:, j + 1] * v
     low = g[i + 1][:, j] * (1 - v) + g[i + 1][:, j + 1] * v
     return top * (1 - u) + low * u
+
+
+def fullest(grid, step, size):
+    """the window of size pixels with the most nodes on papyrus"""
+    ok = np.pad((grid > 0).all(-1).astype(int).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    n = int(np.ceil((size - 1) / step)) + 1
+    if n > grid.shape[0] or n > grid.shape[1]:
+        raise SystemExit(f'the mesh is {int((grid.shape[0] - 1) * step)} by {int((grid.shape[1] - 1) * step)} pixels, take a smaller --size')
+    s = ok[n:, n:] - ok[:-n, n:] - ok[n:, :-n] + ok[:-n, :-n]
+    return tuple(int(v * step) for v in np.unravel_index(s.argmax(), s.shape))
 
 
 def sample(volume, p):
@@ -69,15 +79,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('segment', type=Path)
     ap.add_argument('out')
-    ap.add_argument('--row', type=int, default=0)
-    ap.add_argument('--col', type=int, default=0)
+    ap.add_argument('--row', type=int)
+    ap.add_argument('--col', type=int)
     ap.add_argument('--size', type=int, default=512)
     ap.add_argument('--layers', type=int, default=32)
     a = ap.parse_args()
     meta = json.loads((a.segment / 'meta.json').read_text())
     grid = np.stack([tifffile.imread(a.segment / f'{c}.tif') for c in 'xyz'], -1).astype(np.float64)
     step = 1 / meta['scale'][0]
+    if a.row is None or a.col is None:
+        a.row, a.col = fullest(grid, step, a.size)
     p = raster(grid, step, a.row, a.col, a.size)
+    if not np.isfinite(p).all(-1).any():
+        raise SystemExit('no papyrus in this window')
     n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
     n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
     volume = check.volume(meta['scroll'], meta['volume'])
@@ -94,7 +108,7 @@ def main():
         rows = np.stack([np.interp(y, np.arange(m.shape[0]), v) for v in m[:, max(0, int(x[0]) - 1):int(x[-1]) + 3].T], 1)
         ink = np.rint([np.interp(x - max(0, int(x[0]) - 1), np.arange(rows.shape[1]), v) for v in rows]).astype(np.uint8)
     np.savez_compressed(a.out, ct=ct, ink=ink, xyz=p.astype(np.float32))
-    print(f'{a.out}: ct {ct.shape}, papyrus on {np.isfinite(p).all(-1).mean():.0%} of the pixels, ink map', 'yes' if meta.get('ink_map') else 'none')
+    print(f'{a.out}: row {a.row}, col {a.col}, ct {ct.shape}, papyrus on {np.isfinite(p).all(-1).mean():.0%} of the pixels, ink map', 'yes' if meta.get('ink_map') else 'none')
 
 
 if __name__ == '__main__':
