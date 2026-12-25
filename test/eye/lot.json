@@ -1,0 +1,11 @@
+{
+ "written": "2026-12-25 21:35:11 EET",
+ "seed": 20261225,
+ "places": 30,
+ "from": "the 103 published segments that lie in segments_on_the_new_volumes.zip, meshes on the old volumes as published",
+ "spread": "2 places to every scroll whose share by area is under 2, the rest of the 30 to the other scrolls by area, largest remainder",
+ "draw": "one generator numpy default_rng(seed). Scrolls in the order of their names. In a scroll a cell of the mesh is drawn with a chance equal to its area, then a point in it evenly. Nothing is drawn twice, nothing is left out for how it looks",
+ "cut": "a raw slice of the volume through the place. Across z when the sheet stands within 30 degrees of the z axis (z part of its normal at most 0.5), otherwise across x or y, whichever has the smaller part of the normal",
+ "picture": "172 x 172 voxels, every voxel 4 x 4 pixels, no interpolation, grey values as they are in the 8 bit volume. Left the old volume, slice nearest to the place. Right the new volume, slice and middle nearest to where HARMOS puts the place",
+ "lines": "where the mesh cuts the slice, 2 pixels, half transparent. Yellow solid: left the mesh as published, right the mesh moved by HARMOS (plain). Blue dashed, right only: the mesh not moved"
+}
