@@ -1,20 +1,20 @@
-"""score.py: the tables of the README, from the measured points in test/ and the transform files alone. Run getsets.py first, no scan data is needed.
+"""score.py [NAME=FOLDER ...]: how far a set of transforms is from the measured places in test/, for our files of December 24 and of December 25 (HARMOS). No scan data is needed, the first run fetches the 39 small files of December 24.
+
+Put yours beside it: python score.py mine=FOLDER. The folder holds a file for each scroll in the format of volume-registration, as SCROLL/PAIR/transform.json or SCROLL_PAIR.json.
 
 test/points.csv      3,896 points of the old volumes. For those that were kept: the true place in the new volume, measured in three ways, and the direction across the sheet.
-test/new_places.csv  4,660 places of two scrolls that were measured after HARMOS had been fitted, where its fit missed most. They were used in the fit afterwards,
-                     so HARMOS is judged there by the two files from before, in test/before/.
-
-To score files of your own, add a function from old to new places, points (n, 3) x y z, to what load() in sets.py returns."""
+test/new_places.csv  4,660 places of PHerc0139 and PHerc0358 that were measured after the files of December 25 had been fitted, where the fit missed most. They were used in the fit
+                     afterwards, so that version is judged there by the two files from before, in test/before/."""
 import csv
 import json
+import sys
 
 import numpy as np
 
-from sets import NAMES, SCROLLS, load
+from sets import SCROLLS, beside, december24
 from work import REPO, file_of, now
 
-SETS, SHEET = (*NAMES, 'HARMOS'), 'HARMOS --sheet'
-LABEL = {'ours': 'ours of December 24'}
+FIRST, SECOND, SHEET = 'December 24', 'December 25', 'December 25 --sheet'
 WAYS = dict(block='block of 64 voxels, normalised correlation', piece='piece of the sheet, 41 x 41 x 19 voxels (7 scrolls)', phase='block of 64 voxels, phase correlation')
 
 
@@ -30,26 +30,26 @@ def table(file):
     return out
 
 
-def places(s, d, file):
-    """where every set puts the points of a scroll, and the matrix alone"""
-    t, T = now().Transform(file), load(s)
-    out = {a: f(d['old']) for a, f in T.items()}
-    out['HARMOS'], out[SHEET] = t(d['old']), t(d['old'], False, d['normal'])
-    t.fine = t.bend = None
-    out['matrix alone'] = t(d['old'])
+def places(s, d, file, more):
+    """where every version puts the points of a scroll"""
+    t, out = now().Transform(file), {FIRST: december24(s)(d['old'])}
+    out[SECOND], out[SHEET] = t(d['old']), t(d['old'], False, d['normal'])
+    for name, folder in more.items():
+        f = beside(folder, s)
+        out[name] = f(d['old']) if f else np.full(d['old'].shape, np.nan)
     return out
 
 
 def numbers(e):
     e = e[np.isfinite(e)]
-    return [float(np.median(e)), float(np.percentile(e, 90)), float((e > 1).mean())]
+    return [float(np.median(e)), float(np.percentile(e, 90)), float((e > 1).mean())] if len(e) else None
 
 
-def compare(points, files):
-    """errors by way of measuring, scroll and set: 3D, and across the sheet"""
+def compare(points, files, more):
+    """errors by way of measuring, scroll and version: 3D, and across the sheet"""
     E = {}
     for s, d in points.items():
-        for a, q in places(s, d, files[s]).items():
+        for a, q in places(s, d, files[s], more).items():
             for w in WAYS:
                 if w in d:
                     E[w, s, a] = np.linalg.norm(q - d[w], axis=1)
@@ -62,32 +62,29 @@ def compare(points, files):
     return R
 
 
-def results():
-    points, new = table('points.csv'), table('new_places.csv')
-    first = compare(points, {s: file_of(REPO / 'transforms', s) for s in points})
-    return points, first, new, compare(new, {s: REPO / f'test/before/{s}.json' for s in new})
-
-
 def line(name, r, sets):
-    low = min(sets, key=lambda a: r[a][0])
-    return f'| {name} | ' + ' | '.join(('**{}**' if a == low else '{}').format(f'{r[a][0]:.2f} / {r[a][1]:.2f}') for a in sets) + ' |'
+    return f'| {name} | ' + ' | '.join(f'{r[a][0]:.2f} / {r[a][1]:.2f} / {r[a][2]:.1%}' if r[a] else 'no file' for a in sets) + ' |'
 
 
 def main():
-    points, R, new, F = results()
-    sets = (*SETS[1:4], 'ours', 'HARMOS', SHEET)
-    print('Distance from the true place in voxels, median / 90 percent\n\n| | ' + ' | '.join(LABEL.get(a, a) for a in sets) + ' |\n|' + '---|' * (len(sets) + 1))
+    more = dict(a.split('=', 1) for a in sys.argv[1:])
+    points, new = table('points.csv'), table('new_places.csv')
+    R = compare(points, {s: file_of(REPO / 'transforms', s) for s in points}, more)
+    F = compare(new, {s: REPO / f'test/before/{s}.json' for s in new}, more)
+    sets = (FIRST, SECOND, SHEET, *more)
+    head = lambda first: f'\n| {first} | ' + ' | '.join(sets) + ' |\n|' + '---|' * (len(sets) + 1)
+    print('Distance from the measured place in voxels, 3D: median / 90 percent / share over one voxel')
+    print(head(f"all {sum(len(d['old']) for d in points.values()):,} points, measured by"))
     for w, name in WAYS.items():
         print(line(name, R[w]['all'], sets))
         print(line('the same, only across the sheet', R[w + ' across']['all'], sets))
+    print(head(f"{sum(len(d['old']) for d in new.values()):,} places measured after the fit, by"))
     for w in ('block', 'phase'):
-        print(line(f"{sum(len(d['old']) for d in new.values()):,} places measured after the fit, {w}", F[w]['all'], sets))
-    print('\nBlock of 64 voxels, every scroll\n\n| scroll, points | ' + ' | '.join(LABEL.get(a, a) for a in sets) + ' |\n|' + '---|' * (len(sets) + 1))
-    for s, d in points.items():
-        print(line(f"{s}, {len(d['old'])} of {d['drawn']}", R['block'][s], sets))
-    print('\nPhase correlation, every scroll\n\n| scroll | ' + ' | '.join(LABEL.get(a, a) for a in sets) + ' |\n|' + '---|' * (len(sets) + 1))
-    for s in points:
-        print(line(s, R['phase'][s], sets))
+        print(line(WAYS[w].replace('64', '40'), F[w]['all'], sets))
+    for w in ('block', 'phase'):
+        print('\n' + WAYS[w] + head('scroll, points'))
+        for s, d in points.items():
+            print(line(f"{s}, {len(d['old'])} of {d['drawn']}", R[w][s], sets))
     json.dump(dict(points=R, new_places=F), open(REPO / 'test/scores.json', 'w'), indent=1)
 
 

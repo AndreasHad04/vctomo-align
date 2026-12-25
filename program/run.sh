@@ -7,7 +7,7 @@ W="$HARMOS_WORK"
 fetch() { python fetchpack.py "$W/places/$1.json" "$W/pack"; }
 
 # the test
-python getsets.py
+python getsets.py all
 python fetchmesh.py
 python places.py small
 fetch jobs0
@@ -36,4 +36,4 @@ START="$W/files1" python measure.py add1 PHerc0139 PHerc0358
 python phasefit.py add1 PHerc0139 PHerc0358
 python fresh.py "$W/files1:PHerc0139" "$W/files1:PHerc0358"
 python fit.py "$W/files2"
-TRUTH=block python table.py HARMOS="$W/files2"
+TRUTH=block python table.py again="$W/files2"

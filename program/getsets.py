@@ -1,4 +1,6 @@
-"""getsets.py: fetches the transform files of the three other repositories and our own files of December 24, 2026, each at the commit that was tested. Data only, 115 small files."""
+"""getsets.py: fetches our files of December 24, 2026, from the history of this repository, 39 small files.
+getsets.py all: also the transform files of scroll-relink, scan-bridge and carryover, 76 more. The search of the test (measure.py) starts from the places of all four sets. Data only."""
+import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -35,8 +37,10 @@ def main():
     jobs = [('ours', 'align.py', 'align.py')]
     for d in sorted((REPO / 'transforms').glob('*/*')):
         s, pair = d.parent.name, d.name
-        jobs += [('ours', f'transforms/{s}/{pair}/transform.json', f'{s}/{pair}/transform.json'), ('ours', f'holdout/{s}.csv', f'holdout/{s}.csv'),
-                 ('scroll-relink', f'transforms/{s}-{pair}/transform.json', f'{s}-{pair}/transform.json'), ('scan-bridge', f'transforms/{s}/{pair}/transform.json', f'{s}/{pair}/transform.json')]
+        jobs += [('ours', f'transforms/{s}/{pair}/transform.json', f'{s}/{pair}/transform.json'), ('ours', f'holdout/{s}.csv', f'holdout/{s}.csv')]
+        if 'all' not in sys.argv:
+            continue
+        jobs += [('scroll-relink', f'transforms/{s}-{pair}/transform.json', f'{s}-{pair}/transform.json'), ('scan-bridge', f'transforms/{s}/{pair}/transform.json', f'{s}/{pair}/transform.json')]
         jobs += [('carryover', f'carryover/links/{s}_{pair}{e}', f'{s}_{pair}{e}') for e in ('.json', '.info.json')]
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(fetch, jobs))
