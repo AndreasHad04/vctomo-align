@@ -1,106 +1,128 @@
-# Old segments on the new volumes
+# HARMOS: move your segments between the old Herculaneum scans and the new volumes
 
-On December 23, 2026 the Vesuvius Challenge published new reconstructions of 19 scroll scans. In them the papyrus sits up to 73 slices higher or lower than in the old volumes, so segments, ink labels and points no longer fit. This repository moves them, in both directions, to within about a third of a voxel. The 103 published segments of these scrolls are already moved, see below.
+On December 23, 2026 the Vesuvius Challenge published new reconstructions of 19 scroll scans. In them the papyrus sits up to 73 slices higher or lower than in the old volumes, so segments, ink labels and points no longer fit. HARMOS moves them, in both directions. At 3,606 test points it is 0.11 voxels off in the median, and nine points in ten are less than 0.38 off. The name is Greek for a joint, the place where two parts fit together.
 
 ![ink of one published segment read on the new volume along the old mesh and along the moved one](pictures/moved_ink.jpg)
 
-*Segment 20260226000000 of PHerc. 814. Left the ink map that the team published from its fine scan. Middle and right the ink that the open model Studio finds on the new 9.4 µm volume, with the outline of the published map in red. Along the old mesh the letters sit 32 voxels off and seven eighths of the strong ink is missing, because the mesh no longer lies on its sheet. After moving the mesh they fall into the outline.*
-
-![the same piece of a published segment in the old volume, in the new volume without moving it, and in the new volume after moving it](pictures/moved.jpg)
-
-*Papyrus on a piece of the published segment 20260928183145 of PHerc1447, 1.2 cm wide, read from the scan along the mesh. Here the new volume sits 40 voxels away from the old one. The first and the last picture agree with a correlation of 0.98, the first and the second with 0.05.*
+*Segment 20260226000000 of PHerc0814. Left the ink map that the team published from its fine scan. Middle and right the ink that the open model Studio finds on the new 9.4 µm volume, with the outline of the published map in red. Along the old mesh the letters sit 32 voxels off and most of the ink is missing, because the mesh no longer lies on its sheet. After moving the mesh they fall into the outline. (Moved with the files of December 24, at this size the new ones look the same.)*
 
 ## Use it
 
-    pip install numpy tifffile imagecodecs
+    git clone https://github.com/AndreasHad04/vctomo-align
+    cd vctomo-align
+    pip install numpy tifffile
+
+Old volume to new volume, new volume to old volume, one point:
+
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json my_segment my_segment_new
+    python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json my_segment_new my_segment_old --back
+    python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json --point 4000 3500 9000
 
-`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels of the old volume. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. `--back` goes from the new volume to the old one, `--point 4000 3500 9000` moves a single point.
+`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. A segment that is stored compressed also needs `pip install imagecodecs`.
 
-<!-- segments -->
+**Files and program belong together:** an `align.py` from before December 25 cannot read these files, and this one refuses the older files. What you moved with the files of December 24 is 0.23 voxels off in the median. Nothing breaks, but the better place is one command away: move the segment of the old volume again. If you only kept the moved one, take it back with the old program first.
+
+## The 19 scrolls
+
+| scroll | shift, lowest to highest slices | matrix alone | HARMOS | HARMOS, all over the scroll |
+|---|---|---|---|---|
+| PHerc0009B | -25 to -3 | 0.56 / 0.87 | 0.13 / 0.36 | 0.12 / 0.36 |
+| PHerc0125 | +3 to +54 | 0.41 / 0.74 | 0.05 / 0.15 | 0.05 / 0.20 |
+| PHerc0139 | +2 to +52 | 0.63 / 0.83 | 0.11 / 0.45 | 0.15 / 0.43 |
+| PHerc0175B | -46 to 0 | 0.70 / 1.11 | 0.19 / 0.48 | 0.19 / 0.51 |
+| PHerc0191 | +5 to +50 | 0.38 / 0.70 | 0.05 / 0.37 | 0.05 / 0.30 |
+| PHerc0211 | +3 to +52 | 0.33 / 0.47 | 0.05 / 0.09 | 0.06 / 0.22 |
+| PHerc0257 | +4 to +49 | 0.33 / 0.61 | 0.05 / 0.15 | 0.06 / 0.18 |
+| PHerc0268 | -40 to +2 | 0.87 / 1.27 | 0.25 / 0.66 | 0.25 / 0.66 |
+| PHerc0343 | -51 to 0 | 0.61 / 0.92 | 0.19 / 0.49 | 0.18 / 0.47 |
+| PHerc0343P | -11 to -1 | 0.31 / 0.73 | 0.11 / 0.35 | 0.14 / 0.35 |
+| PHerc0358 | -34 to +1 | 0.74 / 1.49 | 0.20 / 0.52 | 0.25 / 0.67 |
+| PHerc0483A | -46 to 0 | 0.65 / 1.06 | 0.17 / 0.55 | 0.17 / 0.48 |
+| PHerc0490A | -32 to 0 | 0.61 / 0.92 | 0.15 / 0.47 | 0.16 / 0.44 |
+| PHerc0490B | -28 to +1 | 0.55 / 0.92 | 0.17 / 0.39 | 0.17 / 0.46 |
+| PHerc0813 | +2 to +42 | 0.18 / 0.35 | 0.05 / 0.16 | 0.06 / 0.17 |
+| PHerc0814 | -48 to -1 | 0.30 / 0.49 | 0.08 / 0.21 | 0.08 / 0.18 |
+| PHerc1203 | +3 to +47 | 0.31 / 0.58 | 0.10 / 0.24 | 0.09 / 0.25 |
+| PHerc1218 | -70 to -1 | 0.63 / 0.96 | 0.17 / 0.44 | 0.17 / 0.51 |
+| PHerc1447 | -73 to 0 | 0.63 / 0.97 | 0.16 / 0.39 | 0.16 / 0.47 |
+
+Distance from the true place, median / 90 percent, in voxels of 8.64 or 9.36 µm. The first two columns with errors are measured at the test points of the next section. *Matrix alone* is what the matrix in the file does without the rest. The last column comes from places all over the scroll that were left out of the fit in turn, 426 to 6,064 a scroll. It counts most for PHerc0211 and PHerc0343, where the test points lie on one small segment. In PHerc0139 and PHerc0358 half of these places are the hard ones described below.
+
+## How exact it is, and the other tools
+
+Three other repositories move segments between the same volumes: [scroll-relink](https://github.com/milosontheGIT/scroll-relink), [scan-bridge](https://github.com/Tyleresch/scan-bridge) and [carryover](https://github.com/vidigoat/carryover). carryover also converts whole volumes, and it covers two more pairs of scans, PHerc0172 and PHerc0306B, which are not in this repository. Everybody had measured his own files in his own way. So we measured all of them with one program at the same points: 300 random points on the published segments of each of 7 scrolls, 150 random points on papyrus in each of the other 12. At every point a block of 64 voxels is cut from the old volume and searched in the new one by correlation, to about 0.01 voxels.
+
+carryover was as good as our files of December 24 or better on 14 of the 19 scrolls. That is why there are new files.
+
+Distance from the true place in voxels, median / 90 percent:
+
+| | scroll-relink | scan-bridge | carryover | our files of December 24 | HARMOS |
+|---|---|---|---|---|---|
+| all 3,606 points | 0.44 / 0.90 | 0.47 / 1.09 | 0.20 / 0.62 | 0.23 / 0.53 | **0.11 / 0.38** |
+| the same, only across the sheet | 0.14 / 0.50 | 0.16 / 0.58 | 0.09 / 0.31 | 0.10 / 0.30 | **0.05 / 0.20** |
+| all points, phase correlation | 0.47 / 1.01 | 0.51 / 1.18 | 0.16 / 0.36 | 0.22 / 0.59 | **0.07 / 0.25** |
+| PHerc0009B alone, phase correlation | 0.71 / 1.06 | 0.72 / 1.10 | 0.14 / 0.31 | 0.23 / 0.64 | **0.09 / 0.34** |
+| 4,660 later places | 0.71 / 1.59 | 0.77 / 1.76 | 0.37 / 0.82 | 0.38 / 0.91 | **0.26 / 0.67** |
+| 4,660 later places, phase correlation | 0.58 / 1.42 | 0.69 / 1.75 | 0.15 / 0.38 | 0.29 / 0.77 | **0.14 / 0.34** |
+
+The last three rows are where the lead is thin. The later places are 4,660 places of PHerc0139 and PHerc0358 that were measured after the fit, chosen where our own fit missed most (they are part of the files now). With phase correlation as the judge carryover is almost level there, and on PHerc0009B it is better at 90 percent. On the 11,966 matched points that carryover publishes with its files, and was fitted to, both are 0.10 voxels off in the median.
+
+A second test does without any search. 1,560 random blocks of 40 voxels in six scrolls, every voxel sent to the new volume by each set, and the plain correlation of the two pictures there. Median: HARMOS 0.9699, our files of December 24 0.9641, carryover 0.9639, scroll-relink 0.9594, scan-bridge 0.9584, and HARMOS moved by 0.3 voxels on purpose 0.9591. HARMOS is first of the five on 61 percent of the blocks and ahead of carryover on 83 percent. The script is [program/correlation.py](program/correlation.py).
+
+The points with their true places are in [test/points.csv](test/points.csv). The tables come out of them in a minute, for every scroll and for files of your own too:
+
+    python program/getsets.py
+    python program/score.py
+
+`python check.py PHerc1447` measures fresh random places straight from the open data bucket (`pip install scipy zarr vc-delta3d fsspec aiohttp`). How to repeat the whole test and the fit: [program/README.md](program/README.md).
+
+## Why the old volumes are bent
+
+![left: level rings on a scroll come out bent in the old volume, right: how far the X-ray pictures of one turn are off](pictures/turn.png)
+
+*Left: rings that lie level on the scroll, at the height at which the old volume of PHerc1447 shows them. Right: how far off the X-ray pictures of one turn are, one line for each scan, read from the files of this repository.*
+
+In the scanner the scroll turned in front of the X-ray camera and climbed at the same time, like a screw. The old reconstructions took the climb from the log of the scan. In truth it was 0.32 percent more, 3.4 slices in every turn ([measured by the team](https://github.com/ScrollPrize/villa/blob/main/foundation/vc_tomography/docs/explained/helical_pair.html) on PHerc0343P). So each picture puts the papyrus at a slightly different height than the one before, until the next turn takes over and it starts again.
+
+A piece of papyrus is put together from half a turn of such pictures, and on each side of the scroll from another half. That is why level rings come out bent, why the bend winds up the scroll once every 1,050 slices, and why fibres that cross in the same piece are displaced by different amounts. No single matrix can undo that.
+
+The nine scans at 9.36 µm have very little of it, the grey lines. All scans share some smaller faults: the lens bends the picture, the rows of the camera are read one after the other, and every volume is joined from two scans side by side (three for PHerc0268) that did not stand in quite the same place. The new reconstructions correct all of this.
+
+HARMOS keeps for every scroll how far the pictures are off, by the place on the camera and by the moment in the turn. `align.py` adds up the pictures that see a place. What is then left goes into a small smooth field.
+
+Five slices are missing in the old volumes, and the files know that too: one after slice 10,485 of PHerc0125, after slices 4,993, 9,987 and 14,981 of PHerc0211, and after slice 9,491 of PHerc0257.
+
+## Limits
+
+- Only these 19 pairs of volumes. The new scans at 8.14 µm of the same day are other scans, not new versions of the old ones.
+- One test point in 130 is more than a voxel off, the worst by 1.6. The least exact scrolls in the median are PHerc0268 (0.25), PHerc0358 (0.20), PHerc0175B (0.19), PHerc0343 (0.19).
+- "Where is this piece now" has more than one answer, because fibres of different directions are displaced by different amounts. Two ways of measuring differ by 0.05 to 0.34 voxels, depending on the scroll. The files aim at the middle. With `--sheet` the program takes the direction of the sheet from the segment and goes to where the sheet itself lies: 0.08 / 0.25 in the first row of the table, but 0.14 / 0.49 with phase correlation, no better than carryover there (0.16 / 0.36).
+- Programs that read only the matrix and the bend of the files are 0.39 / 0.87 voxels off. The exact place needs `align.py`.
+- A segment that was not on its sheet in the old volume is as far off it in the new one.
+
 ## Every published segment, already moved
 
-[segments_on_the_new_volumes.zip](https://github.com/AndreasHad04/vctomo-align/releases/latest/download/segments_on_the_new_volumes.zip) holds the 103 published segments of these scrolls that have a mesh on the old volume, 2,546 cm² in 7 scrolls. Every folder is a tifxyz on the new volume and opens in VC3D as it is. `meta.json` names the volume and links the ink map that the team made from the fine scan of the same segment. These maps belong to the nodes of the mesh, so they fit without any change: 83 segments with 2,391 cm² of papyrus with the ink found in a finer scan, ready to train ink models on the new volumes.
+[segments_on_the_new_volumes.zip](https://github.com/AndreasHad04/vctomo-align/releases/latest/download/segments_on_the_new_volumes.zip) holds the 103 published segments of these scrolls that have a mesh on the old volume, 2,546 cm² in 7 scrolls, moved with these files. Every folder is a tifxyz on the new volume and opens in VC3D as it is. `meta.json` names the volume and links the ink map that the team made from the fine scan of the same segment. These maps belong to the nodes of the mesh, so they fit without any change: 83 segments with 2,392 cm² of papyrus, ready to train ink models on the new volumes.
 
 | scroll | segments | cm² | with a fine ink map | off, median | off, 90 percent under | without moving |
 |---|---|---|---|---|---|---|
-| PHerc0009B | 18 | 350 | 18 | 0.27 | 0.49 | 11.7 |
-| PHerc0139 | 38 | 1,526 | 38 | 0.51 | 0.80 | 12.3 |
-| PHerc0211 | 1 | 8 | 0 | 0.49 | 0.62 | 21.7 |
-| PHerc0343P | 8 | 33 | 8 | 0.19 | 0.53 | 7.8 |
-| PHerc0343 | 1 | 8 | 0 | 0.40 | 0.98 | 21.8 |
-| PHerc0814 | 19 | 483 | 19 | 0.42 | 0.63 | 42.5 |
-| PHerc1447 | 18 | 140 | 0 | 0.27 | 0.56 | 4.8 |
+| PHerc0009B | 18 | 350 | 18 | 0.13 | 0.36 | 11.7 |
+| PHerc0139 | 38 | 1,526 | 38 | 0.11 | 0.45 | 12.3 |
+| PHerc0211 | 1 | 8 | 0 | 0.05 | 0.09 | 21.7 |
+| PHerc0343P | 8 | 33 | 8 | 0.11 | 0.35 | 7.8 |
+| PHerc0343 | 1 | 8 | 0 | 0.19 | 0.49 | 21.8 |
+| PHerc0814 | 19 | 483 | 19 | 0.08 | 0.21 | 42.5 |
+| PHerc1447 | 18 | 140 | 0 | 0.16 | 0.39 | 4.8 |
 
-Voxels, median over the segments of a scroll. Every segment was checked by itself: a piece of papyrus round up to 30 random nodes is cut from the old volume and searched in the new one (10 places or more for each). The worst segment is off by 0.63 voxels in the median. [segments.csv](segments.csv) lists all of them with the links to their ink maps. The `raw` traces in the bucket and two folders without a finished mesh are not in it.
+Voxels, at the test points on the segments of each scroll. [segments.csv](segments.csv) lists all segments with the links to their ink maps. The `raw` traces in the bucket and two folders without a finished mesh are not in it.
 
 One training pair, the scan along the sheet and the ink on the same pixels:
 
-    pip install zarr vc-delta3d fsspec aiohttp
+    pip install imagecodecs zarr vc-delta3d fsspec aiohttp
     python pair.py segments/PHerc0814/20260226000000 pair.npz --row 500 --col 100 --size 512 --layers 32
 
-It fetches only the cubes it needs, this one takes about 12 seconds.
-<!-- /segments -->
+## The files
 
-## How exact it is
+Every `transform.json` is in the format of [volume-registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) (old = matrix @ new, order x y z), and the reader of that package takes all 19. Tools that know the format get the matrix, and for 6 scrolls a smooth bend. `align.py` also uses the record `fit.fine` in the same file. The module `vesuvius.data.affine` only accepts files marked as version 1.0.0, so change that field if you load them there. `summary.csv` holds the numbers of every scroll.
 
-| scroll | shift, lowest to highest slices | matrix alone, median | align.py, median | align.py, 90 percent under |
-|---|---|---|---|---|
-| PHerc0009B | -25 to -3 | 0.53 | 0.29 | 0.58 |
-| PHerc0125 | +3 to +54 | 0.48 | 0.34 | 0.62 |
-| PHerc0139 | +2 to +52 | 0.65 | 0.47 | 0.88 |
-| PHerc0175B | -46 to 0 | 0.76 | 0.39 | 0.83 |
-| PHerc0191 | +5 to +50 | 0.55 | 0.38 | 0.87 |
-| PHerc0211 | +3 to +52 | 0.53 | 0.39 | 0.76 |
-| PHerc0257 | +4 to +49 | 0.37 | 0.20 | 0.38 |
-| PHerc0268 | -40 to +2 | 0.81 | 0.51 | 0.95 |
-| PHerc0343 | -51 to 0 | 0.72 | 0.42 | 0.89 |
-| PHerc0343P | -11 to -1 | 0.32 | 0.28 | 0.71 |
-| PHerc0358 | -34 to +1 | 0.76 | 0.39 | 0.97 |
-| PHerc0483A | -46 to 0 | 0.72 | 0.40 | 0.95 |
-| PHerc0490A | -32 to 0 | 0.63 | 0.34 | 0.69 |
-| PHerc0490B | -28 to +1 | 0.59 | 0.33 | 0.62 |
-| PHerc0813 | +2 to +42 | 0.22 | 0.21 | 0.49 |
-| PHerc0814 | -48 to -1 | 0.40 | 0.29 | 0.57 |
-| PHerc1203 | +3 to +47 | 0.43 | 0.38 | 0.75 |
-| PHerc1218 | -70 to -1 | 0.64 | 0.32 | 0.75 |
-| PHerc1447 | -73 to 0 | 0.60 | 0.29 | 0.55 |
-
-Voxels of 8.64 or 9.36 µm. The last three columns are the distance between where a piece of papyrus is in the new volume and where the file puts it, at 100 random places per scroll (68 in the small PHerc0343P), drawn apart from the places of the fit. The worst single place is 4.1 voxels off (PHerc0211). Repeat it on places of your own, straight from the open data bucket:
-
-    pip install zarr vc-delta3d fsspec aiohttp
-    python check.py PHerc1447 --places 100
-
-17 published segments of 7 scrolls, moved the same way, land 0.33 voxels from the papyrus they were on (median), 0.11 across the sheet. Left as they are they would be 13 voxels off.
-
-## What the files are
-
-Every `transform.json` is in the format of [volume-registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration), made and checked with that code (old = matrix @ new, order x y z). All 19 are far inside its bar for publishing, which asks for a median of 2 voxels and 90 percent under 4 on places left out. Tools that read this format get the matrix, and for six scrolls a smooth bend. `align.py` also uses the record `fit.fine` in the same file, which holds what the old scans do along the way (next section). The module `vesuvius.data.affine` only accepts files marked as version 1.0.0, so change that field if you load them there.
-
-## What the comparison shows about the old volumes
-
-**A spiral.** The ten scans at 8.64 µm were taken in a spiral of 9.072 mm a turn, which is 1,050 slices (`metadata.json` of each volume). In the old volumes the papyrus is shifted along z by up to one voxel up or down, depending on the angle round the scroll, and this pattern turns once every 1,050 slices. One formula describes all ten.
-
-![shift along z against the angle on the spiral, 5,017 places of ten scrolls and one curve](pictures/spiral.png)
-
-The pattern belongs to the old volumes, the new ones are free of it. The team's own landmark pairs between two of the old scans and finer scans show that: with the formula taken out, their median error along z falls from 0.46 to 0.27 voxels in PHerc0009B and from 0.23 to 0.16 in PHerc0343P, and a pattern turned by 90 degrees or upside down makes both worse.
-
-What has to be added to z to straighten an old volume, in voxels:
-
-    turn = angle(y - c, x - c) / 360 - z / 1050 - 0.5804       c = middle of the slice, turn taken from 0 to 1
-    shift = 1.98 * (turn / 0.683 - 0.5)                  while turn < 0.683
-    shift = 1.98 * ((1 - turn) / 0.317 - 0.5)            after that
-
-**Missing slices.** In the old volumes one slice is missing after slice 10,485 of PHerc0125, after slices 4,993, 9,987 and 14,981 of PHerc0211, and after slice 9,491 of PHerc0257. Every slice of all 38 volumes was compared with the next one. Nowhere else inside a scroll do two neighbours differ that much, and at these places the shift to the new volume jumps by one. The new volumes are whole.
-
-**A fixed warp.** The nine scans at 9.36 µm differ from their new versions by a smooth pattern across the slice that is the same at every height, up to about one voxel, most in PHerc0358.
-
-All of this is small, a papyrus sheet is some 20 voxels thick, and old segments stay good. It is the reason why no single matrix gets below half a voxel.
-
-## How it was measured
-
-Five places for every 128 slices, from the bottom of each scroll to the top. At each place a cube of 41 voxels is cut from the old volume and searched in the new one by normalised correlation, to a fraction of a voxel. A quarter of the places was put aside before anything was fitted. `holdout/` lists them with their errors, `summary.csv` holds all numbers.
-
-Not covered: the new scans at 8.14 µm published the same day (they are other scans, not new versions of old ones), and scrolls without a new reconstruction so far.
-
-MIT licence for the code and the transforms. `pictures/moved.jpg` shows scan data, which is CC BY-NC 4.0. The scans belong to the [Vesuvius Challenge](https://scrollprize.org) and its partners.
+MIT licence for the code and the transforms. The scans belong to the [Vesuvius Challenge](https://scrollprize.org) and its partners.
