@@ -1,4 +1,4 @@
-# 30 places looked at by eye
+# 30 places looked at one by one
 
 The places were drawn by lot on the 103 published segments, more of them where a scroll has more segments. The seed and the rule are in `lot.json`, written before the draw. No place was drawn again and none was left out for how it looks.
 

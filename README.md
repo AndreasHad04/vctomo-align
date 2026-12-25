@@ -82,7 +82,7 @@ The hard places are 4,660 places of PHerc0139 and PHerc0358 where the fit had mi
 
 A second test does without any search. 1,560 random blocks of 40 voxels in six scrolls, every voxel sent to the new volume, and the plain correlation of the two pictures there, median: 0.9699 with these files, 0.9641 with the first ones, 0.9591 when I move the result by 0.3 voxels on purpose, so the test does see such a step. The script is [program/correlation.py](program/correlation.py).
 
-**By eye.** 30 places drawn by lot on the published segments (the seed was written down first), each one a raw cut of both volumes with the line before and after. Three of them lie where both volumes are masked out and one on the wall of the sample holder. In the other 26 the moved line lies on the same strand as in the old volume, beside the same grains and gaps. In 7 of these 26 the line that was not moved runs through air or through another sheet. All 30 are in [test/eye](test/eye), so you can judge for yourself.
+**Place by place.** 30 places drawn by lot on the published segments (the seed was written down first), each one a raw cut of both volumes with the line before and after. Three of them lie where both volumes are masked out and one on the wall of the sample holder. In the other 26 the moved line lies on the same strand as in the old volume, beside the same grains and gaps. In 7 of these 26 the line that was not moved runs through air or through another sheet. All 30 are in [test/eye](test/eye), so you can judge for yourself.
 
 What these tests cannot see:
 
