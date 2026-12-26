@@ -133,3 +133,5 @@ One training pair, the scan along the sheet and the ink on the same pixels:
 Every `transform.json` is in the format of [volume-registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) (old = matrix @ new, order x y z), and the reader of that package takes all 19. Tools that know the format get the matrix, and for 6 scrolls a smooth bend. `align.py` also uses the record `fit.fine` in the same file. The module `vesuvius.data.affine` only accepts files marked as version 1.0.0, so change that field if you load them there. `summary.csv` holds the numbers of every scroll.
 
 MIT licence for the code and the transforms. The scans belong to the [Vesuvius Challenge](https://scrollprize.org) and its partners.
+
+This work was supported by computing time awarded on the Aphroditi infrastructure of the High Performance Computing and AI Facility of The Cyprus Institute under project ID p423.
