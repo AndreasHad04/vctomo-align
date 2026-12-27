@@ -28,7 +28,7 @@ Five slices are missing in the old volumes, and the files know that too: one aft
 
     git clone https://github.com/AndreasHad04/vctomo-align
     cd vctomo-align
-    pip install numpy tifffile
+    pip install -r requirements.txt
 
 Old volume to new volume, new volume to old volume, one point:
 
@@ -36,7 +36,7 @@ Old volume to new volume, new volume to old volume, one point:
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json my_segment_new my_segment_old --back
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json --point 4000 3500 9000
 
-`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. A segment that is stored compressed also needs `pip install imagecodecs`.
+`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. To move a segment `numpy` and `tifffile` are enough, and `imagecodecs` when it is stored compressed. The rest of the list is for `check.py` and `pair.py`.
 
 **Files and program belong together:** an `align.py` from before December 25 cannot read these files, and this one refuses the older files. What you moved with the files of December 24 is 0.23 voxels off in the median. Nothing breaks, but the better place is one command away: move the segment of the old volume again. If you only kept the moved one, take it back with the old program first.
 
@@ -82,7 +82,7 @@ The hard places are 4,660 places of PHerc0139 and PHerc0358 where the fit had mi
 
 A second test does without any search. 1,560 random blocks of 40 voxels in six scrolls, every voxel sent to the new volume, and the plain correlation of the two pictures there, median: 0.9699 with these files, 0.9641 with the first ones, 0.9591 when I move the result by 0.3 voxels on purpose, so the test does see such a step. The script is [program/correlation.py](program/correlation.py).
 
-**Place by place.** 30 places drawn by lot on the published segments (the seed was written down first), each one a raw cut of both volumes with the line before and after. Three of them lie where both volumes are masked out and one on the wall of the sample holder. In the other 26 the moved line lies on the same strand as in the old volume, beside the same grains and gaps. In 7 of these 26 the line that was not moved runs through air or through another sheet. All 30 are in [test/eye](test/eye), so you can judge for yourself.
+**Place by place.** 30 random places on the published segments (the seed was written down first), each one a raw cut of both volumes with the line before and after. Three of them lie where both volumes are masked out and one on the wall of the sample holder. In the other 26 the moved line lies on the same strand as in the old volume, beside the same grains and gaps. In 7 of these 26 the line that was not moved runs through air or through another sheet. All 30 are in [test/eye](test/eye), so you can judge for yourself.
 
 What these tests cannot see:
 
@@ -94,7 +94,7 @@ The points with their true places are in [test/points.csv](test/points.csv). The
 
     python program/score.py
 
-`python check.py PHerc1447` measures fresh random places straight from the open data bucket (`pip install scipy zarr vc-delta3d fsspec aiohttp`). How to repeat the whole test and the fit: [program/README.md](program/README.md).
+`python check.py PHerc1447` measures fresh random places straight from the open data bucket. How to repeat the whole test and the fit: [program/README.md](program/README.md).
 
 ## Where it is weak
 
@@ -125,11 +125,12 @@ Voxels, at the test points on the segments of each scroll. [segments.csv](segmen
 
 One training pair, the scan along the sheet and the ink on the same pixels:
 
-    pip install imagecodecs zarr vc-delta3d fsspec aiohttp
     python pair.py segments/PHerc0814/20260226000000 pair.npz --row 500 --col 100 --size 512 --layers 32
 
 ## The files
 
 Every `transform.json` is in the format of [volume-registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) (old = matrix @ new, order x y z), and the reader of that package takes all 19. Tools that know the format get the matrix, and for 6 scrolls a smooth bend. `align.py` also uses the record `fit.fine` in the same file. The module `vesuvius.data.affine` only accepts files marked as version 1.0.0, so change that field if you load them there. `summary.csv` holds the numbers of every scroll.
+
+**What stays.** The files of version 2.0 are not replaced, and `align.py` goes on reading them. Better files would come as a new version beside them.
 
 MIT licence for the code and the transforms. The scans belong to the [Vesuvius Challenge](https://scrollprize.org) and its partners.
