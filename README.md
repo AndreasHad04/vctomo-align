@@ -71,7 +71,7 @@ Old volume to new volume, new volume to old volume, one point:
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json my_segment_new my_segment_old --back
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json --point 4000 3500 9000
 
-`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. To move a segment `numpy` and `tifffile` are enough, and `imagecodecs` when it is stored compressed. The rest of the list is for `check.py` and `pair.py`.
+`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. `target_volume` in `meta.json`, the field the grow tools of VC3D write, names the volume the segment lies on after the move, and a segment that says it's there already isn't moved a second time. To move a segment `numpy` and `tifffile` are enough, and `imagecodecs` when it is stored compressed. The rest of the list is for `check.py` and `pair.py`.
 
 **Files and program belong together:** an `align.py` from before December 25 cannot read these files, and this one refuses the older files. What you moved with the files of December 24 is 0.23 voxels off in the median. Nothing breaks, but the better place is one command away: move the segment of the old volume again. If you only kept the moved one, take it back with the old program first.
 

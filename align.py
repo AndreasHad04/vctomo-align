@@ -30,6 +30,8 @@ class Transform:
         self.fine = t.get('fit', {}).get('fine')
         if self.fine and self.fine.get('version') != 2:
             raise SystemExit(f'{file} was made for an older align.py')
+        new, to, old = Path(file).resolve().parent.name.partition('-to-')      # the folder is named after the two volumes
+        self.new, self.old = new if to else None, t.get('fixed_volume', old)
 
     def __call__(self, p, back=False, normal=None):
         """moves points (n, 3), x y z: old to new, with back new to old. normal: direction across the sheet at every point, for --sheet (nan where it is not known)"""
@@ -175,6 +177,9 @@ def sheet_normals(c):
 
 def tifxyz(t, src, out, back, sheet):
     import tifffile
+    meta, there = json.loads((src / 'meta.json').read_text()), t.old if back else t.new
+    if there and there[:14] in str(meta.get('target_volume')):
+        raise SystemExit(f'{src} is on {there[:14]} already, that is the target_volume in its meta.json')
     c = [tifffile.imread(src / f'{a}.tif') for a in 'xyz']
     ok = np.logical_and.reduce([np.isfinite(a) & (a > 0) for a in c])     # a hole is -1
     c = np.where(ok[..., None], np.stack(c, -1), np.nan).astype(float)
@@ -183,8 +188,10 @@ def tifxyz(t, src, out, back, sheet):
     out.mkdir(parents=True)
     for i, a in enumerate('xyz'):
         tifffile.imwrite(out / f'{a}.tif', q[..., i])
-    meta = json.loads((src / 'meta.json').read_text())
     meta['bbox'] = [q[ok].min(0).tolist(), q[ok].max(0).tolist()]
+    meta.pop('target_volume', None)                                       # the grow tools of vc3d write it, and it would still name the old place
+    if there:
+        meta['target_volume'] = there
     (out / 'meta.json').write_text(json.dumps(meta, indent=2))
     for f in src.iterdir():                                               # masks and labels keep their nodes
         if f.is_file() and f.name not in ('x.tif', 'y.tif', 'z.tif', 'meta.json'):
