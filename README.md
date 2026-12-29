@@ -41,6 +41,7 @@ At 3,606 test points the moved place is 0.11 voxels off in the median, nine in t
 - [HercuLabels](https://github.com/dreamskid/herculabels) moves the points and normals of its label sets with it.
 - [straight-from-projections](https://github.com/samvsnvsn/straight-from-projections) checked 80 places of its own patches on PHerc. 191 and found them 0.06 voxels off in the median.
 - [vctomo-ink](https://github.com/keethesh/vctomo-ink) uses its sampler.
+- campbelltron1 checked ten of the scrolls on 163 points of their own and found it 0.27 voxels off in the median ([villa #3139](https://github.com/ScrollPrize/villa/issues/3139)).
 
 ## Why one matrix is not enough
 
