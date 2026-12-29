@@ -8,6 +8,40 @@ At 3,606 test points the moved place is 0.11 voxels off in the median, nine in t
 
 *Segment 20260226000000 of PHerc0814. Left the ink map that the team published from its fine scan. Middle and right the ink that the open model Studio finds on the new 9.4 µm volume, with the outline of the published map in red. Along the old mesh the letters sit 32 voxels off and most of the ink is missing, because the mesh no longer lies on its sheet. After moving the mesh they fall into the outline. (Moved with the files of December 24, at this size the new ones look the same.)*
 
+<details>
+<summary><b>Which old and new volumes belong together (19 pairs)</b></summary>
+
+| scroll | old volume | new volume | folder in transforms/ |
+|---|---|---|---|
+| PHerc. 0009B | 20250521125136 | 20261223152530 | [20261223152530-to-20250521125136](transforms/PHerc0009B/20261223152530-to-20250521125136) |
+| PHerc. 0125 | 20250821151825 | 20261223220532 | [20261223220532-to-20250821151825](transforms/PHerc0125/20261223220532-to-20250821151825) |
+| PHerc. 0139 | 20250728140407 | 20261223220525 | [20261223220525-to-20250728140407](transforms/PHerc0139/20261223220525-to-20250728140407) |
+| PHerc. 0175B | 20250521125822 | 20261223152650 | [20261223152650-to-20250521125822](transforms/PHerc0175B/20261223152650-to-20250521125822) |
+| PHerc. 0191 | 20250821151635 | 20261223220531 | [20261223220531-to-20250821151635](transforms/PHerc0191/20261223220531-to-20250821151635) |
+| PHerc. 0211 | 20250821151803 | 20261223201402 | [20261223201402-to-20250821151803](transforms/PHerc0211/20261223201402-to-20250821151803) |
+| PHerc. 0257 | 20250821151750 | 20261223202814 | [20261223202814-to-20250821151750](transforms/PHerc0257/20261223202814-to-20250821151750) |
+| PHerc. 0268 | 20251110183117 | 20261223214137 | [20261223214137-to-20251110183117](transforms/PHerc0268/20261223214137-to-20251110183117) |
+| PHerc. 0343 | 20250521140437 | 20261223155043 | [20261223155043-to-20250521140437](transforms/PHerc0343/20261223155043-to-20250521140437) |
+| PHerc. 0343P | 20250521134555 | 20261223151716 | [20261223151716-to-20250521134555](transforms/PHerc0343P/20261223151716-to-20250521134555) |
+| PHerc. 0358 | 20250821151737 | 20261223203033 | [20261223203033-to-20250821151737](transforms/PHerc0358/20261223203033-to-20250821151737) |
+| PHerc. 0483A | 20250521140913 | 20261223153213 | [20261223153213-to-20250521140913](transforms/PHerc0483A/20261223153213-to-20250521140913) |
+| PHerc. 0490A | 20250521151210 | 20261223153121 | [20261223153121-to-20250521151210](transforms/PHerc0490A/20261223153121-to-20250521151210) |
+| PHerc. 0490B | 20250521151215 | 20261223160523 | [20261223160523-to-20250521151215](transforms/PHerc0490B/20261223160523-to-20250521151215) |
+| PHerc. 0813 | 20250821151723 | 20261223203449 | [20261223203449-to-20250821151723](transforms/PHerc0813/20261223203449-to-20250821151723) |
+| PHerc. 0814 | 20250804134230 | 20261223201937 | [20261223201937-to-20250804134230](transforms/PHerc0814/20261223201937-to-20250804134230) |
+| PHerc. 1203 | 20250820131727 | 20261223201356 | [20261223201356-to-20250820131727](transforms/PHerc1203/20261223201356-to-20250820131727) |
+| PHerc. 1218 | 20250521120456 | 20261223210333 | [20261223210333-to-20250521120456](transforms/PHerc1218/20261223210333-to-20250521120456) |
+| PHerc. 1447 | 20250521151220 | 20261223155235 | [20261223155235-to-20250521151220](transforms/PHerc1447/20261223155235-to-20250521151220) |
+
+</details>
+
+## Who uses it
+
+- [vctomo-retraining](https://github.com/nerln/vctomo-retraining) trained ink readers on the team's surfaces after HARMOS had moved them onto the new volumes.
+- [HercuLabels](https://github.com/dreamskid/herculabels) moves the points and normals of its label sets with it.
+- [straight-from-projections](https://github.com/samvsnvsn/straight-from-projections) checked 80 places of its own patches on PHerc. 191 and found them 0.06 voxels off in the median.
+- [vctomo-ink](https://github.com/keethesh/vctomo-ink) uses its sampler.
+
 ## Why one matrix is not enough
 
 ![left: level rings on a scroll come out bent in the old volume, right: how far the X-ray pictures of one turn are off](pictures/turn.png)
