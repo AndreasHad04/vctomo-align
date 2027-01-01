@@ -72,9 +72,15 @@ Old volume to new volume, new volume to old volume, one point:
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json my_segment_new my_segment_old --back
     python align.py transforms/PHerc1447/20261223155235-to-20250521151220/transform.json --point 4000 3500 9000
 
-`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. `target_volume` in `meta.json`, the field the grow tools of VC3D write, names the volume the segment lies on after the move, and a segment that says it's there already isn't moved a second time. To move a segment `numpy` and `tifffile` are enough, and `imagecodecs` when it is stored compressed. The rest of the list is for `check.py` and `pair.py`.
+`my_segment` is a tifxyz folder, an `.obj` file, or a folder with many of them, in full resolution voxels. Masks and ink labels in the folder belong to the nodes of the mesh, so they come along unchanged. `target_volume` in `meta.json`, the field the grow tools of VC3D write, names the volume the segment lies on after the move, and a segment that says it's there already isn't moved a second time. To move a segment `numpy` and `tifffile` are enough, and `imagecodecs` when it is stored compressed. The rest of the list is for `check.py`, `pair.py` and the two options below, and it needs Python 3.12 or newer.
 
 **Files and program belong together:** an `align.py` from before December 25 cannot read these files, and this one refuses the older files. What you moved with the files of December 24 is 0.23 voxels off in the median. Nothing breaks, but the better place is one command away: move the segment of the old volume again. If you only kept the moved one, take it back with the old program first.
+
+**Papyrus that is missing in the other scan.** At a few places the new volumes are empty where the old ones had papyrus, and the mesh would go on through nothing. `--mask-empty-ct` looks at the volume the segment is moved to, about every 80 voxels along the sheet, and takes out the cells that lie more than 200 voxels away from the nearest papyrus, in the mesh and in its mask:
+
+    python align.py transforms/PHerc0343P/20261223151716-to-20250521134555/transform.json my_segment my_segment_new --mask-empty-ct VOLUME --verify-local-ct
+
+`VOLUME` is a folder or an address, like the ones of the open data server. `--verify-local-ct` also lays small blocks of both scans on each other at up to 32 places and tells how far they are off. The numbers go into `ct_occupancy_report.json` beside the mesh. For 10 cm² about 2 GB of the scan are looked at, so this takes minutes. Without the two options nothing changes and no scan is read. Both were written by [mh0pe](https://github.com/mh0pe), the method is from [marks-between-scans](https://github.com/mh0pe/marks-between-scans).
 
 ## What came out
 

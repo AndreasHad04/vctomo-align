@@ -2,6 +2,7 @@ numpy
 tifffile
 imagecodecs
 scipy
+pillow
 zarr
 vc-delta3d
 fsspec

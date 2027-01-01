@@ -383,3 +383,27 @@ def test_synthetic_vcd3d_shard_reader(tmp_path: Path):
     assert not lost[0]
     assert lost[1]
     assert rep["cells_out_of_bounds"] == 1
+
+
+def test_cells_below_zero_are_outside():
+    vol = np.full((200, 200, 200), 120, dtype=np.uint8)
+    yy, xx = np.mgrid[0:12, 0:12]
+    coords = np.stack([xx * 10.0 + 40, yy * 10.0 + 40, np.full(xx.shape, 60.0)], axis=-1)
+    coords[:, :2, 2] = -5.0
+    coords[0, 5] = -1.0
+    masked, lost, report = occupancy.check_and_mask_empty_ct(coords, vol)
+    assert lost[:, :2].all() and not lost[:, 2:].any()
+    assert np.isnan(masked[:, :2]).all()
+    assert report["cells_valid_before"] == 143 and report["cells_out_of_bounds"] == 24
+
+
+def test_reader_forgets_old_pieces(tmp_path: Path):
+    pytest.importorskip("vc_delta3d")
+    data = np.random.default_rng(3).integers(1, 255, (128, 128, 128), dtype=np.uint8)
+    path = _write_synthetic_vcd3d(tmp_path / "p.vcd3d.zarr", data, chunk=64, shard=128)
+    small, big = occupancy.open_volume(path), occupancy.open_volume(path)
+    small.keep = 2
+    for corner in ((0, 0, 0), (40, 40, 40), (70, 0, 50), (0, 0, 0)):
+        assert np.array_equal(small.box(corner, 50), big.box(corner, 50))
+        assert len(small._cache) <= 2
+    assert len(big._cache) == 8

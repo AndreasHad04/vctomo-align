@@ -32,6 +32,7 @@ DEFAULT_RADIUS_VOX = 200.0
 DEFAULT_MIN_VALUE = 1.0
 DEFAULT_MIN_OCCUPIED_FRAC = 0.9
 DEFAULT_MIN_CORR = 0.85
+KEEP_BYTES = 512 * 1024**2  # how much of a scan a reader keeps in memory
 
 _THREAD_LOCAL = threading.local()
 _POOLS: dict[int, ThreadPoolExecutor] = {}
@@ -157,6 +158,7 @@ class _ZarrChunkVolume:
                 import numcodecs
 
                 self.codec = numcodecs.get_codec(meta["compressor"])
+        self.keep = max(64, KEEP_BYTES // int(np.prod(self.chunk_shape)))
 
     def _shard_index(self, shard_key: tuple[int, int, int]) -> np.ndarray | None:
         with self._lock:
@@ -221,6 +223,9 @@ class _ZarrChunkVolume:
             dst = tuple(slice(lo[i] - o[i], hi[i] - o[i]) for i in range(3))
             src = tuple(slice(lo[i] - k[i] * c[i], hi[i] - k[i] * c[i]) for i in range(3))
             out[dst] = a[src]
+        with self._lock:
+            while len(self._cache) > self.keep:  # the oldest first, a long sheet would fill the memory
+                self._cache.pop(next(iter(self._cache)))
         return out
 
     def forget(self) -> None:
@@ -352,7 +357,7 @@ def check_and_mask_empty_ct(
 
     vol = open_volume(target_volume, level=level)
     shape_zyx = np.asarray(vol.shape, dtype=np.float64)
-    ok = np.isfinite(pts).all(axis=-1) & (pts > 0).all(axis=-1)
+    ok = np.isfinite(pts).all(axis=-1) & ~(pts == -1).all(axis=-1)  # a hole is NaN or -1 -1 -1, a cell that lands below zero is a cell outside
     lost = np.zeros(ok.shape, dtype=bool)
 
     if not ok.any():
