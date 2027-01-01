@@ -175,7 +175,22 @@ def sheet_normals(c):
     return unit(np.cross(step(0), step(1)))
 
 
-def tifxyz(t, src, out, back, sheet):
+def _resolve_source_ct(transform_file, back):
+    import csv
+
+    summary = Path(__file__).resolve().parent / 'summary.csv'
+    scroll = Path(transform_file).resolve().parent.parent.name
+    if not summary.exists():
+        return None
+    with summary.open(newline='') as f:
+        for row in csv.DictReader(f):
+            if row['scroll'] == scroll:
+                vol = row['new_volume'] if back else row['old_volume']
+                return f'https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/{scroll}/volumes/{vol}'
+    return None
+
+
+def tifxyz(t, src, out, back, sheet, mask_empty_ct=None, verify_local_ct=False, source_ct=None, max_verify_sites=32):
     import tifffile
     meta, there = json.loads((src / 'meta.json').read_text()), t.old if back else t.new
     if there and there[:14] in str(meta.get('target_volume')):
@@ -185,18 +200,54 @@ def tifxyz(t, src, out, back, sheet):
     c = np.where(ok[..., None], np.stack(c, -1), np.nan).astype(float)
     q = np.full(c.shape, -1, np.float32)
     q[ok] = t(c[ok], back, sheet_normals(c)[ok] if sheet else None)
+    lost, report = None, None
+    ok_out = ok
+    if mask_empty_ct is not None:
+        from occupancy import check_and_mask_empty_ct, mask_extra_file, open_volume, verify_local_ct_shifts
+
+        target_vol = open_volume(mask_empty_ct)
+        q_nan = np.where(ok[..., None], q.astype(np.float64), np.nan)
+        _, lost, occ_report = check_and_mask_empty_ct(q_nan, target_vol)
+        q[lost] = -1.0
+        ok_out = ok & ~lost
+        report = {'occupancy': occ_report}
+        if verify_local_ct:
+            if source_ct is None:
+                raise SystemExit('--verify-local-ct needs --source-ct when source volume cannot be resolved from summary.csv')
+            q_check = np.where(ok_out[..., None], q.astype(np.float64), np.nan)
+            report['local_ct_check'] = verify_local_ct_shifts(
+                c, q_check, source_ct, target_vol, max_sites=max_verify_sites
+            )
     out.mkdir(parents=True)
     for i, a in enumerate('xyz'):
         tifffile.imwrite(out / f'{a}.tif', q[..., i])
-    meta['bbox'] = [q[ok].min(0).tolist(), q[ok].max(0).tolist()]
+    if ok_out.any():
+        meta['bbox'] = [q[ok_out].min(0).tolist(), q[ok_out].max(0).tolist()]
+    else:
+        meta.pop('bbox', None)
     meta.pop('target_volume', None)                                       # the grow tools of vc3d write it, and it would still name the old place
     if there:
         meta['target_volume'] = there
     (out / 'meta.json').write_text(json.dumps(meta, indent=2))
+    warnings = []
     for f in src.iterdir():                                               # masks and labels keep their nodes
         if f.is_file() and f.name not in ('x.tif', 'y.tif', 'z.tif', 'meta.json'):
-            shutil.copy(f, out / f.name)
-    return int(ok.sum())
+            if lost is not None and f.name in ('mask.png', 'mask.tif'):
+                if not mask_extra_file(f, out / f.name, lost):
+                    warnings.append(f'{f.name} shape did not match grid {lost.shape}; left unchanged')
+            else:
+                shutil.copy(f, out / f.name)
+    if report is not None:
+        if warnings:
+            report['occupancy']['warnings'] = warnings
+        (out / 'ct_occupancy_report.json').write_text(json.dumps(report, indent=2))
+        occ = report['occupancy']
+        msg = f"CT occupancy guard: {occ['cells_masked_empty']}/{occ['cells_valid_before']} cells masked ({occ['sites_occupied']}/{occ['sites_checked']} sites occupied)"
+        if 'local_ct_check' in report:
+            chk = report['local_ct_check']
+            msg += f"; local 72^3 check: {chk['sites_matched']}/{chk['sites_occupied']} matched, median residual {chk['median_residual_vox']} vox"
+        print(msg)
+    return int(ok_out.sum())
 
 
 def obj(t, src, out, back, sheet):
@@ -230,10 +281,24 @@ def main():
     ap.add_argument('--back', action='store_true')
     ap.add_argument('--sheet', action='store_true')
     ap.add_argument('--point', nargs=3, type=float, metavar=('X', 'Y', 'Z'))
+    ap.add_argument('--mask-empty-ct', metavar='ZARR_URL_OR_PATH', help='mask tifxyz cells absent in the target CT volume beyond 200 vox')
+    ap.add_argument('--verify-local-ct', action='store_true', help='cross-check moved sites with local 72^3 least-squares CT block shifts (requires --mask-empty-ct)')
+    ap.add_argument('--source-ct', metavar='ZARR_URL_OR_PATH', help='source CT volume for --verify-local-ct (defaults to the paired open-data volume in summary.csv)')
     a = ap.parse_args()
+    if a.verify_local_ct and not a.mask_empty_ct:
+        ap.error('--verify-local-ct requires --mask-empty-ct ZARR_URL_OR_PATH')
+    if a.source_ct and not a.verify_local_ct:
+        ap.error('--source-ct is only used with --verify-local-ct')
     t = Transform(a.transform)
+    source_ct = a.source_ct or (_resolve_source_ct(a.transform, a.back) if a.verify_local_ct else None)
     if a.point:
-        print(*t([a.point], a.back)[0].round(2))
+        q = t([a.point], a.back)
+        print(*q[0].round(2))
+        if a.mask_empty_ct:
+            from occupancy import check_and_mask_empty_ct
+
+            _, lost, occ = check_and_mask_empty_ct(q, a.mask_empty_ct)
+            print(f"ct_occupied={not bool(lost[0])} ({occ['sites_occupied']}/{occ['sites_checked']} sites occupied)")
         return
     if not (a.segment and a.out):
         ap.error('give a segment and an output, or --point')
@@ -248,7 +313,12 @@ def main():
     for src, out in jobs:
         if out.exists():
             ap.error(f'{out} is already there')
-        n = (tifxyz if src.is_dir() else obj)(t, src, out, a.back, a.sheet)
+        if src.is_dir():
+            n = tifxyz(t, src, out, a.back, a.sheet, a.mask_empty_ct, a.verify_local_ct, source_ct)
+        else:
+            n = obj(t, src, out, a.back, a.sheet)
+            if a.mask_empty_ct:
+                print('note: --mask-empty-ct only masks tifxyz folders; .obj vertices were left unmasked')
         print(n, 'points moved to', out)
 
 
