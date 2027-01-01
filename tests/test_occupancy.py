@@ -1,10 +1,12 @@
 """100% offline pytest suite for occupancy.py and align.py opt-in CT guards."""
 from __future__ import annotations
 
+import io
 import json
 import struct
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 
 import numpy as np
@@ -418,3 +420,64 @@ def test_outermost_sheet_stays():
     assert not occupancy.check_and_mask_empty_ct(coords, vol)[1].any()
     coords[..., 0] = 140.0
     assert occupancy.check_and_mask_empty_ct(coords, vol)[1].all()
+
+
+def _write_plain_volume(path: Path, data: np.ndarray, chunk: int = 64) -> None:
+    """Zarr v2 without compression, like the plain volumes of the open data bucket"""
+    for k in np.ndindex(*(n // chunk for n in data.shape)):
+        file = path / "0" / "/".join(map(str, k))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data[tuple(slice(i * chunk, (i + 1) * chunk) for i in k)].tobytes())
+    meta = {"zarr_format": 2, "shape": data.shape, "chunks": [chunk] * 3, "dtype": "|u1", "dimension_separator": "/"}
+    meta |= {"compressor": None, "filters": None, "fill_value": 0, "order": "C"}
+    (path / "0" / ".zarray").write_text(json.dumps(meta))
+
+
+def _serve(monkeypatch, folder: Path, spoil=lambda data: data) -> None:
+    """http://scan/ gives the files of a folder, and 403 for a file that isn't there, as some servers do.
+    spoil changes the answer for a chunk, or gives the status code to refuse it with."""
+
+    def urlopen(req, timeout=None):
+        file, span = folder / req.full_url.removeprefix("http://scan/"), req.get_header("Range", "").removeprefix("bytes=")
+        data = file.read_bytes() if file.is_file() else 403
+        if span.startswith("-"):
+            return io.BytesIO(data[int(span):])  # the index at the end of a shard
+        if span:
+            start, end = map(int, span.split("-"))
+            data = data[start:end + 1]
+        if file.name.isdigit():
+            data = spoil(data)
+        if isinstance(data, int):
+            raise urllib.error.HTTPError(req.full_url, data, "", {}, None)
+        return io.BytesIO(data)
+
+    monkeypatch.setattr(occupancy.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(occupancy.time, "sleep", lambda seconds: None)
+
+
+@pytest.mark.parametrize(
+    "write, spoil",
+    [
+        pytest.param(_write_plain_volume, lambda data: data[:-1], id="plain, chunk cut short"),
+        pytest.param(_write_plain_volume, lambda data: 403, id="plain, chunk refused"),
+        pytest.param(_write_synthetic_vcd3d, lambda data: 403, id="packed, chunk refused"),
+        pytest.param(_write_synthetic_vcd3d, lambda data: 404, id="packed, chunk gone"),
+    ],
+)
+def test_failed_read_is_not_missing_papyrus(tmp_path: Path, monkeypatch, write, spoil):
+    """papyrus everywhere, but a chunk can't be read: the guard has to stop, not to cut"""
+    pytest.importorskip("vc_delta3d")
+    write(tmp_path / "volume", np.full((128, 128, 128), 120, dtype=np.uint8))
+    coords = np.array([[64.0, 64.0, 64.0]])
+    _serve(monkeypatch, tmp_path)
+    assert not occupancy.check_and_mask_empty_ct(coords, "http://scan/volume")[1].any()
+    _serve(monkeypatch, tmp_path, spoil)
+    with pytest.raises(OSError):
+        occupancy.check_and_mask_empty_ct(coords, "http://scan/volume")
+
+
+def test_chunk_that_is_not_there_is_empty(tmp_path: Path, monkeypatch):
+    """a plain volume leaves its empty chunks out, and the server says 404 for them"""
+    _write_plain_volume(tmp_path / "volume", np.full((128, 128, 128), 120, dtype=np.uint8))
+    _serve(monkeypatch, tmp_path, lambda data: 404)
+    assert occupancy.check_and_mask_empty_ct(np.array([[64.0, 64.0, 64.0]]), "http://scan/volume")[1].all()
