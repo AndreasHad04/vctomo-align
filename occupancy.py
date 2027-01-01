@@ -30,7 +30,8 @@ DEFAULT_CUBE_SIZE = 72
 DEFAULT_APART_VOX = 80.0
 DEFAULT_RADIUS_VOX = 200.0
 DEFAULT_MIN_VALUE = 1.0
-DEFAULT_MIN_OCCUPIED_FRAC = 0.9
+DEFAULT_MIN_OCCUPIED_FRAC = 0.9  # of a whole cube, for the comparison of two scans
+DEFAULT_MIN_MIDDLE_FRAC = 0.5  # of the middle third of a cube, for the question whether papyrus is there
 DEFAULT_MIN_CORR = 0.85
 KEEP_BYTES = 512 * 1024**2  # how much of a scan a reader keeps in memory
 
@@ -335,7 +336,7 @@ def check_and_mask_empty_ct(
     cube_size: int = DEFAULT_CUBE_SIZE,
     radius_vox: float = DEFAULT_RADIUS_VOX,
     min_value: float = DEFAULT_MIN_VALUE,
-    min_occupied_frac: float = DEFAULT_MIN_OCCUPIED_FRAC,
+    min_occupied_frac: float = DEFAULT_MIN_MIDDLE_FRAC,
     min_std: float = 0.0,
     sentinel: float = np.nan,
     level: int = 0,
@@ -343,8 +344,10 @@ def check_and_mask_empty_ct(
     """Mask transferred coordinates where papyrus is absent on the target CT volume.
 
     Samples `cube_size^3` boxes roughly every `apart` voxels along the sheet.
-    A site counts as occupied when the fraction of voxels strictly greater than
-    `min_value` is at least `min_occupied_frac` (and `std >= min_std`). Valid
+    A site counts as occupied when in the middle third of its cube the fraction of
+    voxels strictly greater than `min_value` is at least `min_occupied_frac` (and
+    `std >= min_std`). The whole cube would be wrong at the outermost sheet, where
+    the mask of a scan can end 16 voxels further out (PHerc0814). Valid
     cells outside the volume bounds or farther than `radius_vox` (default 200
     voxels, matching marks-between-scans' 2.5 * apart rule) from the nearest
     occupied site are marked lost and filled with `sentinel` (default NaN).
@@ -397,7 +400,8 @@ def check_and_mask_empty_ct(
                 continue
             corner = np.round(p_zyx).astype(np.int64) - half
             cube = vol.box(corner, int(cube_size))
-            occ_frac = float((cube > min_value).mean())
+            q = int(cube_size) // 3
+            occ_frac = float((cube[q:-q, q:-q, q:-q] > min_value).mean())
             if occ_frac >= min_occupied_frac and (min_std <= 0.0 or float(cube.std()) >= min_std):
                 occupied_xyz.append(p_xyz)
     finally:
@@ -485,7 +489,7 @@ def mask_tifxyz_dir(
     cube_size: int = DEFAULT_CUBE_SIZE,
     radius_vox: float = DEFAULT_RADIUS_VOX,
     min_value: float = DEFAULT_MIN_VALUE,
-    min_occupied_frac: float = DEFAULT_MIN_OCCUPIED_FRAC,
+    min_occupied_frac: float = DEFAULT_MIN_MIDDLE_FRAC,
     min_std: float = 0.0,
     level: int = 0,
 ) -> dict[str, Any]:

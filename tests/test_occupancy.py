@@ -407,3 +407,14 @@ def test_reader_forgets_old_pieces(tmp_path: Path):
         assert np.array_equal(small.box(corner, 50), big.box(corner, 50))
         assert len(small._cache) <= 2
     assert len(big._cache) == 8
+
+
+def test_outermost_sheet_stays():
+    """the scan is masked 16 voxels behind the sheet, the sheet itself is there"""
+    vol = np.zeros((200, 200, 200), dtype=np.uint8)
+    vol[:, :, :116] = 120
+    yy, xx = np.mgrid[0:12, 0:12]
+    coords = np.stack([np.full(xx.shape, 100.0), yy * 10.0 + 40, xx * 10.0 + 40], axis=-1)
+    assert not occupancy.check_and_mask_empty_ct(coords, vol)[1].any()
+    coords[..., 0] = 140.0
+    assert occupancy.check_and_mask_empty_ct(coords, vol)[1].all()
