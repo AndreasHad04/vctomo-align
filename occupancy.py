@@ -55,8 +55,8 @@ def _is_remote(path_or_url: str) -> bool:
     return path_or_url.startswith(("http://", "https://"))
 
 
-def _read_bytes(path: str, span: tuple[int, int] | None = None, tries: int = 4, timeout: int = 20) -> bytes | None:
-    """Read whole file or byte range (start, end inclusive, or (-n, 0) tail) from disk or HTTP(S)."""
+def _read_bytes(path: str, span: tuple[int, int] | None = None, tries: int = 4, timeout: int = 20, missing=(404,)) -> bytes | None:
+    """Read whole file or byte range (start, end inclusive, or (-n, 0) tail) from disk or HTTP(S), None if it isn't there."""
     if not _is_remote(path):
         if not os.path.exists(path):
             return None
@@ -79,7 +79,7 @@ def _read_bytes(path: str, span: tuple[int, int] | None = None, tries: int = 4, 
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
         except urllib.error.HTTPError as e:
-            if e.code in (403, 404):
+            if e.code in missing:
                 return None
             last_err = e
         except Exception as e:
@@ -188,15 +188,18 @@ class _ZarrChunkVolume:
                     if start != _EMPTY_SHARD_OFFSET:
                         path = f"{self.root}/c/" + "/".join(map(str, shard_key))
                         buf = _read_bytes(path, (start, start + size - 1))
-                        if buf is not None:
-                            arr = _decode_delta3d(buf, c)
+                        if buf is None:
+                            raise OSError(f"{path} is gone, but its index lists chunk {key}")
+                        arr = _decode_delta3d(buf, c)
             else:
                 path = f"{self.root}/" + self.sep.join(map(str, key))
                 buf = _read_bytes(path)
                 if buf is not None and self.codec is not None:
                     buf = bytes(self.codec.decode(buf))
                 expected = c[0] * c[1] * c[2]
-                if buf is not None and len(buf) == expected:
+                if buf is not None:
+                    if len(buf) != expected:
+                        raise OSError(f"{path} has {len(buf)} bytes, a chunk of this scan has {expected}")
                     arr = np.frombuffer(buf, dtype=np.uint8).reshape(c)
         with self._lock:
             self._cache[key] = arr
@@ -256,7 +259,7 @@ def open_volume(source: Any, level: int = 0):
 
     candidates = [raw, f"{raw}/{level}"]
     for root in candidates:
-        z3_buf = _read_bytes(f"{root}/zarr.json")
+        z3_buf = _read_bytes(f"{root}/zarr.json", missing=(403, 404))  # some servers say 403 for a file that isn't there
         if z3_buf is not None:
             meta = json.loads(z3_buf)
             if meta.get("node_type") == "group":
@@ -271,7 +274,7 @@ def open_volume(source: Any, level: int = 0):
 
             return _ArrayVolume(zarr.open_array(root, mode="r"), label=str(source))
 
-        z2_buf = _read_bytes(f"{root}/.zarray")
+        z2_buf = _read_bytes(f"{root}/.zarray", missing=(403, 404))
         if z2_buf is not None:
             if not _is_remote(root):
                 import zarr
