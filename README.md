@@ -81,7 +81,7 @@ Old volume to new volume, new volume to old volume, one point:
 
     python align.py transforms/PHerc0343P/20261223151716-to-20250521134555/transform.json my_segment my_segment_new --mask-empty-ct VOLUME --verify-local-ct
 
-`VOLUME` is a folder or an address, like the ones of the open data server. `--verify-local-ct` also lays small blocks of both scans on each other at up to 32 places and tells how far they are off. The numbers go into `ct_occupancy_report.json` beside the mesh. For 10 cm² about 2 GB of the scan are looked at, so this takes minutes. Without the two options nothing changes and no scan is read. Both were written by [mh0pe](https://github.com/mh0pe), the method is from [marks-between-scans](https://github.com/mh0pe/marks-between-scans).
+`VOLUME` is a folder or an address, like the ones of the open data server. `--verify-local-ct` also lays small blocks of both scans on each other at up to 32 places and tells how far they are off. The numbers go into `ct_occupancy_report.json` beside the mesh. For 10 cm² about 2 GB of the scan are looked at, so this takes minutes. If a piece of the scan can't be read, the program stops, names the piece and writes no mesh. Some servers answer 403 for a file that isn't there, it stops there too. Without the two options nothing changes and no scan is read. Both were written by [mh0pe](https://github.com/mh0pe), the method is from [marks-between-scans](https://github.com/mh0pe/marks-between-scans).
 
 ## What came out
 
