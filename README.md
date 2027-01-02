@@ -35,6 +35,19 @@ At 3,606 test points the moved place is 0.11 voxels off in the median, nine in t
 
 </details>
 
+**Six more, made by [cabbry](https://github.com/cabbry).** More new volumes came out on December 29 and 30, and cabbry made the files for these six with the programs of this repository. I measured them at 60 places of my own on every scroll. The last column says how far off they are in voxels, median / 90 percent:
+
+| scroll | old volume | new volume | file | off |
+|---|---|---|---|---|
+| PHerc. 0175A | 20250521115057 | 20261229115027 | [20261229115027-to-20250521115057](transforms/PHerc0175A/20261229115027-to-20250521115057) | 0.19 / 0.57 |
+| PHerc. 0483B | 20251124083638 | 20261229231512 | [20261229231512-to-20251124083638](transforms/PHerc0483B/20261229231512-to-20251124083638) | 0.16 / 0.37 |
+| PHerc. 0800 | 20250521135224 | 20261230164357 | [20261230164357-to-20250521135224](transforms/PHerc0800/20261230164357-to-20250521135224) | 0.21 / 0.59 |
+| PHerc. 0841 | 20250821151531 | 20261230161804 | [20261230161804-to-20250821151531](transforms/PHerc0841/20261230161804-to-20250821151531) | 0.18 / 0.62 |
+| PHerc. 0846B | 20250804142305 | 20261230161805 | [20261230161805-to-20250804142305](transforms/PHerc0846B/20261230161805-to-20250804142305) | 0.04 / 5.59 |
+| PHerc. 1451 | 20250521151225 | 20261230165643 | [20261230165643-to-20250521151225](transforms/PHerc1451/20261230165643-to-20250521151225) | 0.15 / 0.53 |
+
+Careful at the rim of PHerc. 0846B. There the old volume shows the papyrus twice. Up to 2,200 voxels from the axis none of my 170 places is more than 2 voxels off, but from 2,600 voxels on all 25 places I could match are off by about 7 voxels, always the same way round the axis.
+
 ## Who uses it
 
 - [vctomo-retraining](https://github.com/nerln/vctomo-retraining) trained ink readers on the team's surfaces after HARMOS had moved them onto the new volumes.
