@@ -411,6 +411,16 @@ def test_reader_forgets_old_pieces(tmp_path: Path):
     assert len(big._cache) == 8
 
 
+def test_only_the_middle_of_a_cube_is_read():
+    """what isn't looked at isn't fetched"""
+    vol, asked = occupancy.open_volume(np.full((200, 200, 200), 120, dtype=np.uint8)), []
+    box = vol.box
+    vol.box = lambda corner, size: asked.append((*corner, size)) or box(corner, size)
+    coords = np.array([[100.0, 90.0, 80.0]])
+    assert not occupancy.check_and_mask_empty_ct(coords, vol)[1].any()
+    assert asked == [(68, 78, 88, 24)]
+
+
 def test_outermost_sheet_stays():
     """the scan is masked 16 voxels behind the sheet, the sheet itself is there"""
     vol = np.zeros((200, 200, 200), dtype=np.uint8)

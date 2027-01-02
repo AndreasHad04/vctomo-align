@@ -402,10 +402,9 @@ def check_and_mask_empty_ct(
             if (p_zyx < 0).any() or (p_zyx >= shape_zyx).any():
                 continue
             corner = np.round(p_zyx).astype(np.int64) - half
-            cube = vol.box(corner, int(cube_size))
             q = int(cube_size) // 3
-            occ_frac = float((cube[q:-q, q:-q, q:-q] > min_value).mean())
-            if occ_frac >= min_occupied_frac and (min_std <= 0.0 or float(cube.std()) >= min_std):
+            occ_frac = float((vol.box(corner + q, int(cube_size) - 2 * q) > min_value).mean())
+            if occ_frac >= min_occupied_frac and (min_std <= 0.0 or float(vol.box(corner, int(cube_size)).std()) >= min_std):
                 occupied_xyz.append(p_xyz)
     finally:
         vol.forget()
